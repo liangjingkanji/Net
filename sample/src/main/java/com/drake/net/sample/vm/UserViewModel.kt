@@ -21,7 +21,8 @@ class UserViewModel : ViewModel() {
      * 使用LiveData接受请求结果, 将该liveData直接使用DataBinding绑定到页面上, 会在请求成功自动更新视图
      */
     fun fetchUserInfo() = scopeNetLife {
-        userInfo.value = Get<String>(Api.GAME).await()
+        val response: String = Get<String>(Api.GAME).await()
+        userInfo.value = response
     }
 
     /**

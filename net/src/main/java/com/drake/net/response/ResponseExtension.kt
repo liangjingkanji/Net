@@ -33,7 +33,6 @@ import com.drake.net.request.*
 import com.drake.net.tag.NetTag
 import com.drake.net.utils.md5
 import okhttp3.Response
-import okhttp3.internal.closeQuietly
 import okio.buffer
 import okio.sink
 import java.io.File
@@ -97,6 +96,7 @@ fun Response.file(): File? {
             if (request.downloadMd5Verify()) {
                 val md5Header = header("Content-MD5")
                 if (md5Header != null && file.md5(true) == md5Header) {
+                    close()
                     val downloadListeners = request.tagOf<NetTag.DownloadListeners>()
                     if (!downloadListeners.isNullOrEmpty()) {
                         val fileSize = file.length()
@@ -131,11 +131,9 @@ fun Response.file(): File? {
         if (request.downloadTempFile()) {
             file = File(dir, file.name + ".downloading")
         }
-        val source = body?.source() ?: return null
-        if (!file.exists()) file.createNewFile()
-        file.sink().buffer().use {
-            it.writeAll(source)
-            source.closeQuietly()
+        body.source().use { source ->
+            if (!file.exists()) file.createNewFile()
+            file.sink().buffer().use { it.writeAll(source) }
         }
         // 下载完毕删除临时文件
         if (request.downloadTempFile()) {

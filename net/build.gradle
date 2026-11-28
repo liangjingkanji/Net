@@ -1,21 +1,21 @@
 apply plugin: "com.android.library"
-apply plugin: "kotlin-android"
 apply plugin: 'org.jetbrains.dokka'
 
 android {
-    compileSdkVersion 30
+    namespace = 'com.drake.net'
+    compileSdk = 37
+
     defaultConfig {
-        minSdkVersion 19
-        targetSdkVersion 30
-        versionCode 1
-        versionName "1.0"
+        minSdk = 21
+        targetSdk = 30
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
     }
 
-    kotlinOptions {
-        freeCompilerArgs = ["-Xinline-classes", "-Xallow-result-return-type"]
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
     }
 
     dokkaHtml {

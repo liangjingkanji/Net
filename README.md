@@ -97,7 +97,7 @@ dependencyResolutionManagement {
 }
 ```
 
-Module 的 build.gradle 添加依赖框架
+当前源码使用 OkHttp `5.5.1`，最低支持 Android 5.0（API 21）。以下依赖声明对应已发布的 Net `3.7.0`。
 
 ```groovy
 implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.0" // 协程(版本自定)

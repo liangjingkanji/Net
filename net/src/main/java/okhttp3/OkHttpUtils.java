@@ -24,10 +24,9 @@
 
 package okhttp3;
 
-import java.lang.reflect.Field;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
+import kotlin.jvm.JvmClassMappingKt;
 import kotlin.jvm.JvmStatic;
 import okhttp3.internal.cache.DiskLruCache;
 
@@ -39,26 +38,20 @@ public class OkHttpUtils {
      */
     @JvmStatic
     public static Map<Class<?>, Object> tags(Request.Builder builder) {
-        return builder.getTags$okhttp();
+        return new RequestTagMap(builder);
     }
 
     /**
-     * 通过反射返回Request的标签可变集合
+     * 返回可以修改 Request 标签的 Map 视图
      */
     @JvmStatic
     public static Map<Class<?>, Object> tags(Request request) throws NoSuchFieldException, IllegalAccessException {
-        Map<Class<?>, Object> tagsOkhttp = request.getTags$okhttp();
-        if (tagsOkhttp.isEmpty()) {
-            Field tagsField = request.getClass().getDeclaredField("tags");
-            tagsField.setAccessible(true);
-            LinkedHashMap<Class<?>, Object> tags = new LinkedHashMap<>();
-            tagsField.set(request, tags);
-            return tags;
-        }
-        Field tagsField = tagsOkhttp.getClass().getDeclaredField("m");
-        tagsField.setAccessible(true);
-        Object tags = tagsField.get(tagsOkhttp);
-        return (Map<Class<?>, Object>) tags;
+        return new RequestTagMap(request);
+    }
+
+    @JvmStatic
+    public static <T> T tag(Request.Builder builder, Class<T> type) {
+        return builder.getTags$okhttp().get(JvmClassMappingKt.getKotlinClass(type));
     }
 
     /**

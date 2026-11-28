@@ -27,16 +27,11 @@ import com.drake.net.request.tagOf
 import com.drake.net.tag.NetTag
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.internal.EMPTY_HEADERS
+import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.internal.cache.CacheRequest
 import okhttp3.internal.cache.DiskLruCache
 import okhttp3.internal.closeQuietly
-import okhttp3.internal.discard
-import okhttp3.internal.http.ExchangeCodec
-import okhttp3.internal.http.RealResponseBody
 import okhttp3.internal.http.StatusLine
-import okhttp3.internal.platform.Platform
-import okhttp3.internal.toLongOrDefault
 import okio.*
 import okio.ByteString.Companion.decodeBase64
 import okio.ByteString.Companion.encodeUtf8
@@ -166,13 +161,12 @@ class ForceCache internal constructor(
             return null
         }
 
-        val response = entry.response(snapshot, request.body)
-        val value = request.tagOf<NetTag.CacheValidTime>()?.value
-        return if (value != null && System.currentTimeMillis() - response.receivedResponseAtMillis > value) {
-            null
-        } else {
-            response.newBuilder().request(request).build()
+        val validTime = request.tagOf<NetTag.CacheValidTime>()?.value
+        if (validTime != null && System.currentTimeMillis() - entry.receivedResponseMillis > validTime) {
+            snapshot.close()
+            return null
         }
+        return entry.response(snapshot, request.body).newBuilder().request(request).build()
     }
 
     internal fun put(response: Response): Response {
@@ -187,10 +181,9 @@ class ForceCache internal constructor(
             abortQuietly(editor)
             null
         }
-        // Some apps return a null body; for compatibility we treat that like a null cache request.
         cacheRequest ?: return response
         val cacheBody = cacheRequest.body().buffer()
-        val responseBody = response.body ?: return response
+        val responseBody = response.body
         val source = responseBody.source()
         val cacheWritingSource = object : Source {
             private var cacheRequestClosed = false
@@ -225,19 +218,37 @@ class ForceCache internal constructor(
 
             @Throws(IOException::class)
             override fun close() {
-                if (!cacheRequestClosed &&
-                    !discard(ExchangeCodec.DISCARD_STREAM_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
-                    cacheRequestClosed = true
-                    cacheRequest.abort()
+                try {
+                    if (!cacheRequestClosed && !drainCacheSource()) {
+                        cacheRequestClosed = true
+                        cacheRequest.abort()
+                    }
+                } finally {
+                    source.close()
                 }
-                source.close()
             }
         }
-        val contentType = response.header("Content-Type")
-        val contentLength = responseBody.contentLength()
+        val contentType = response.header("Content-Type")?.toMediaTypeOrNull()
         return response.newBuilder()
-            .body(RealResponseBody(contentType, contentLength, cacheWritingSource.buffer()))
+            .body(cacheWritingSource.buffer().asResponseBody(contentType, responseBody.contentLength()))
             .build()
+    }
+
+    // 提前关闭响应时尝试读完缓存，沿用原来的 100 毫秒上限和已有的更短 deadline。
+    private fun Source.drainCacheSource(): Boolean {
+        val timeout = timeout()
+        val originalDeadline = if (timeout.hasDeadline()) timeout.deadlineNanoTime() else null
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(100)
+        timeout.deadlineNanoTime(minOf(originalDeadline ?: deadline, deadline))
+        return try {
+            val buffer = Buffer()
+            while (read(buffer, 8192) != -1L) buffer.clear()
+            true
+        } catch (_: IOException) {
+            false
+        } finally {
+            if (originalDeadline == null) timeout.clearDeadline() else timeout.deadlineNanoTime(originalDeadline)
+        }
     }
 
     @Throws(IOException::class)
@@ -375,7 +386,7 @@ class ForceCache internal constructor(
 
     @get:JvmName("directory")
     val directory: File
-        get() = cache.directory
+        get() = cache.directory.toFile()
 
     private inner class RealCacheRequest(
         private val editor: DiskLruCache.Editor
@@ -425,7 +436,7 @@ class ForceCache internal constructor(
         private val responseHeaders: Headers
         private val handshake: Handshake?
         private val sentRequestMillis: Long
-        private val receivedResponseMillis: Long
+        val receivedResponseMillis: Long
 
         private val isHttps: Boolean get() = url.startsWith("https://")
 
@@ -644,11 +655,9 @@ class ForceCache internal constructor(
         }
 
         companion object {
-            /** Synthetic response header: the local time when the request was sent. */
-            private val SENT_MILLIS = "${Platform.get().getPrefix()}-Sent-Millis"
-
-            /** Synthetic response header: the local time when the response was received. */
-            private val RECEIVED_MILLIS = "${Platform.get().getPrefix()}-Received-Millis"
+            // 保留 OkHttp 缓存文件中的时间戳字段名，以便读取已有缓存。
+            private const val SENT_MILLIS = "OkHttp-Sent-Millis"
+            private const val RECEIVED_MILLIS = "OkHttp-Received-Millis"
         }
     }
 
@@ -672,7 +681,7 @@ class ForceCache internal constructor(
 
         override fun contentType(): MediaType? = contentType?.toMediaTypeOrNull()
 
-        override fun contentLength(): Long = contentLength?.toLongOrDefault(-1L) ?: -1L
+        override fun contentLength(): Long = contentLength?.toLongOrNull() ?: -1L
 
         override fun source(): BufferedSource = bodySource
     }
@@ -680,6 +689,7 @@ class ForceCache internal constructor(
     companion object {
         private const val ENTRY_METADATA = 0
         private const val ENTRY_BODY = 1
+        private val EMPTY_HEADERS = Headers.Builder().build()
 
         @JvmStatic
         fun key(request: Request): String {
@@ -745,7 +755,7 @@ class ForceCache internal constructor(
         fun Response.varyHeaders(): Headers {
             // Use the request headers sent over the network, since that's what the response varies on.
             // Otherwise OkHttp-supplied headers like "Accept-Encoding: gzip" may be lost.
-            val requestHeaders = networkResponse!!.request.headers
+            val requestHeaders = networkResponse?.request?.headers ?: request.headers
             val responseHeaders = headers
             return varyHeaders(requestHeaders, responseHeaders)
         }
