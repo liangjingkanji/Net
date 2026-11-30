@@ -4,7 +4,7 @@ Net最大的特点在于完美支持OkHttp的所有功能组件, 而OkHttp是And
 
 ## 低版本兼容
 
-当前源码最低支持 Android 5.0（API 21）。如果需要支持 Android 4.4 等低于 API 21 的系统，请使用 [Net-okhttp3](https://github.com/liangjingkanji/Net-okhttp3)。
+当前源码最低支持 Android 7.0（API 24）。如果需要支持 Android 4.4 等低于 API 21 的系统，请使用 [Net-okhttp3](https://github.com/liangjingkanji/Net-okhttp3)。
 
 ## 开发者交流
 

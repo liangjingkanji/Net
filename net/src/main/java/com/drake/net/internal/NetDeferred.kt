@@ -27,7 +27,9 @@ package com.drake.net.internal
 import com.drake.net.exception.NetException
 import com.drake.net.exception.URLParseException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.InternalForInheritanceCoroutinesApi
 
+@OptIn(InternalForInheritanceCoroutinesApi::class)
 @PublishedApi
 internal class NetDeferred<M>(private val deferred: Deferred<M>) : Deferred<M> by deferred {
 

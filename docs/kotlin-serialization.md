@@ -27,17 +27,16 @@
 Project build.gradle
 
 
-```kotlin
+```groovy
 classpath "org.jetbrains.kotlin:kotlin-serialization:$kotlin_version"
 // 和Kotlin插件同一个版本号即可
 ```
 
-Model build.gradle
+模块 build.gradle
 
-```kotlin
-apply plugin: "kotlin-kapt"
+```groovy
 apply plugin: 'kotlinx-serialization'
-implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.3.0"
+implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0'
 ```
 
 ## 配置转换器

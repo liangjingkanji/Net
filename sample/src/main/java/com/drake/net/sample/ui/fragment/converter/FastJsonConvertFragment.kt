@@ -14,8 +14,8 @@ class FastJsonConvertFragment :
 
     override fun initView() {
         binding.tvConvertTip.text = """
-            1. 阿里巴巴出品的Json解析库
-            2. 引入kotlin-reflect库可以支持kotlin默认值
+            1. Fastjson2 的 Android 5 兼容版本
+            2. 示例使用字段反序列化解析可变模型
         """.trimIndent()
 
         scopeNetLife {

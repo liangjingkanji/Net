@@ -97,7 +97,7 @@ dependencyResolutionManagement {
 }
 ```
 
-The current source uses OkHttp `5.5.1` and requires Android 5.0 (API 21). The dependency declarations below are for the published Net `3.7.0` release.
+The current source uses Kotlin `2.4.21`, Coroutines `1.11.0`, and OkHttp `5.5.1`. It requires Android 7.0 (API 24). The dependency declarations below are for the published Net `3.7.0` release.
 
 ```groovy
 implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.0" // Coroutines (version optional)

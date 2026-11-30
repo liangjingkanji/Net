@@ -3,9 +3,10 @@
 buildscript {
     ext {
         agp_version = '9.5.3'
-        kotlin_version = '2.2.10'
-        brv_version = '1.5.2'
-        coroutine_version = '1.6.1'
+        kotlin_version = '2.4.21'
+        appcompat_version = '1.8.0'
+        brv_version = '1.6.1'
+        coroutine_version = '1.11.0'
         okhttp_version = "5.5.1"
     }
 
@@ -16,8 +17,9 @@ buildscript {
     dependencies {
         classpath "com.android.tools.build:gradle:$agp_version"
         classpath "com.android.tools.build:gradle-kotlin:$agp_version"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
         classpath "org.jetbrains.kotlin:kotlin-serialization:$kotlin_version"
-        classpath 'org.jetbrains.dokka:dokka-gradle-plugin:1.4.32'
+        classpath 'org.jetbrains.dokka:dokka-gradle-plugin:2.3.0'
     }
 }
 

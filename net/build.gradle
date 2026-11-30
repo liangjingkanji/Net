@@ -6,7 +6,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 21
+        minSdk = 24
         targetSdk = 30
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -17,20 +17,27 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+}
 
-    dokkaHtml {
+dokka {
+    dokkaPublications.named('html') {
         outputDirectory.set(file("$rootDir/docs/api"))
         suppressInheritedMembers.set(true)
         moduleName.set("Net")
     }
 }
 
+tasks.named('dokkaHtml') {
+    // 保留旧命令入口，文档生成由 Dokka 2 的任务执行。
+    enabled = false
+    dependsOn tasks.named('dokkaGeneratePublicationHtml')
+}
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.3.1'
-    implementation 'androidx.startup:startup-runtime:1.0.0'
-    implementation 'androidx.documentfile:documentfile:1.0.1'
-    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.6.2"
+    implementation "androidx.appcompat:appcompat:$appcompat_version"
+    implementation 'androidx.startup:startup-runtime:1.2.0'
+    implementation 'androidx.documentfile:documentfile:1.1.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.11.1'
 
     compileOnly "com.squareup.okhttp3:okhttp:$okhttp_version"
 
