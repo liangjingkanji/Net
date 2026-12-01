@@ -86,6 +86,20 @@ Net is a non-intrusive framework based on [OkHttp](https://github.com/square/okh
 
 ## Installation
 
+### Maven Central
+
+Net `3.8.0` uses Kotlin `2.4.21` and requires Android 7.0 (API 24). Enable `google()` and `mavenCentral()` in the dependency repositories in `settings.gradle`, then add these dependencies to your module.
+
+```groovy
+implementation 'io.github.feer921:Net:3.8.0'
+implementation 'com.squareup.okhttp3:okhttp:5.5.1'
+implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+```
+
+Add `com.github.liangjingkanji:BRV:1.6.1` if you use the BRV pagination or StateLayout extensions.
+
+### JitPack
+
 Add repository to Project's settings.gradle
 
 ```kotlin
@@ -97,7 +111,7 @@ dependencyResolutionManagement {
 }
 ```
 
-The current source uses Kotlin `2.4.21`, Coroutines `1.11.0`, and OkHttp `5.5.1`. It requires Android 7.0 (API 24). The dependency declarations below are for the published Net `3.7.0` release.
+The dependency declarations below are for the published Net `3.7.0` release.
 
 ```groovy
 implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.0" // Coroutines (version optional)
