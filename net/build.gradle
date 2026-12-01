@@ -1,36 +1,89 @@
+import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
+import com.vanniktech.maven.publish.DeploymentValidation
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SourcesJar
+
 apply plugin: "com.android.library"
-apply plugin: "kotlin-android"
 apply plugin: 'org.jetbrains.dokka'
+apply plugin: 'com.vanniktech.maven.publish.base'
+
+version = '3.8.0'
 
 android {
-    compileSdkVersion 30
+    namespace = 'com.drake.net'
+    compileSdk = 37
+
     defaultConfig {
-        minSdkVersion 19
-        targetSdkVersion 30
-        versionCode 1
-        versionName "1.0"
+        minSdk = 24
+        targetSdk = 30
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
     }
 
-    kotlinOptions {
-        freeCompilerArgs = ["-Xinline-classes", "-Xallow-result-return-type"]
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
     }
+}
 
-    dokkaHtml {
-        outputDirectory.set(file("$rootDir/docs/api"))
+dokka {
+    dokkaPublications.named('html') {
+        outputDirectory.set(layout.buildDirectory.dir('dokka/html'))
         suppressInheritedMembers.set(true)
         moduleName.set("Net")
     }
 }
 
+tasks.register('copyDokkaHtml', Copy) {
+    from tasks.named('dokkaGeneratePublicationHtml').flatMap { it.outputDirectory }
+    into rootProject.layout.projectDirectory.dir('docs/api')
+}
+
+tasks.named('dokkaHtml') {
+    // 文档命令继续更新站点，发布文档包直接使用构建目录中的 HTML。
+    enabled = false
+    dependsOn tasks.named('copyDokkaHtml')
+}
+
+mavenPublishing {
+    configure(new AndroidSingleVariantLibrary(
+            new JavadocJar.Dokka('dokkaGeneratePublicationHtml'), new SourcesJar.Sources(), 'release'))
+    coordinates('io.github.feer921', 'Net', project.version.toString())
+    publishToMavenCentral(true, DeploymentValidation.PUBLISHED)
+    signAllPublications()
+
+    pom {
+        name.set('Net')
+        description.set('Android networking library built on OkHttp and Kotlin coroutines.')
+        url.set('https://github.com/feer921/Net')
+        licenses {
+            license {
+                name.set('MIT License')
+                url.set('https://opensource.org/license/mit')
+                distribution.set('repo')
+            }
+        }
+        developers {
+            developer {
+                id.set('feer921')
+                name.set('feer921')
+                url.set('https://github.com/feer921')
+            }
+        }
+        scm {
+            url.set('https://github.com/feer921/Net')
+            connection.set('scm:git:https://github.com/feer921/Net.git')
+            developerConnection.set('scm:git:ssh://git@github.com/feer921/Net.git')
+        }
+    }
+}
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.3.1'
-    implementation 'androidx.startup:startup-runtime:1.0.0'
-    implementation 'androidx.documentfile:documentfile:1.0.1'
-    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.6.2"
+    implementation "androidx.appcompat:appcompat:$appcompat_version"
+    implementation 'androidx.startup:startup-runtime:1.2.0'
+    implementation 'androidx.documentfile:documentfile:1.1.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.11.1'
 
     compileOnly "com.squareup.okhttp3:okhttp:$okhttp_version"
 

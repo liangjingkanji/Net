@@ -86,6 +86,20 @@ Net是基于[OkHttp](https://github.com/square/okhttp)/协程的非侵入式框�
 
 ## 安装
 
+### Maven Central
+
+Net `3.8.0` 使用 Kotlin `2.4.21`，最低支持 Android 7.0（API 24）。在 `settings.gradle` 中配置 `google()` 和 `mavenCentral()`，然后将以下依赖添加到模块的 `build.gradle`。
+
+```groovy
+implementation 'io.github.feer921:Net:3.8.0'
+implementation 'com.squareup.okhttp3:okhttp:5.5.1'
+implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+```
+
+使用 BRV 分页或 StateLayout 扩展时，另行添加 `com.github.liangjingkanji:BRV:1.6.1`。
+
+### JitPack
+
 Project 的 settings.gradle 添加仓库
 
 ```kotlin
@@ -97,7 +111,7 @@ dependencyResolutionManagement {
 }
 ```
 
-Module 的 build.gradle 添加依赖框架
+以下依赖声明对应已发布的 Net `3.7.0`。
 
 ```groovy
 implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.0" // 协程(版本自定)

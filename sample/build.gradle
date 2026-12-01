@@ -1,10 +1,11 @@
 apply plugin: "com.android.application"
-apply plugin: "kotlin-android"
-apply plugin: "kotlin-kapt"
+apply plugin: 'com.android.legacy-kapt'
 apply plugin: 'kotlinx-serialization'
 
 android {
-    compileSdkVersion 33
+    namespace = 'com.drake.net.sample'
+    compileSdk = 37
+
     signingConfigs {
         signed {
             storeFile file("../signed")
@@ -15,8 +16,8 @@ android {
     }
     defaultConfig {
         applicationId "com.drake.net.sample"
-        minSdkVersion 19
-        targetSdkVersion 33
+        minSdk = 24
+        targetSdk = 33
         versionCode 1
         multiDexEnabled true
         versionName "1.0"
@@ -30,65 +31,69 @@ android {
         }
     }
 
-    dataBinding {
-        enabled = true
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_1_8
+    buildFeatures {
+        dataBinding = true
+        buildConfig = true
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
     }
+}
 
-    applicationVariants.all {
-        it.outputs.each { output ->
-            output.outputFileName = "net-sample.apk"
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            output.outputFileName.set('net-sample.apk')
         }
     }
-
 }
 
 dependencies {
+    def chuckerVersion = '4.4.0'
+    def navigationVersion = '2.10.2'
+    def serializationVersion = '1.13.0'
+
     implementation fileTree(dir: "libs", include: ["*.jar"])
     testImplementation "junit:junit:4.13.2"
-    androidTestImplementation "androidx.test:runner:1.3.0"
-    androidTestImplementation "androidx.test.espresso:espresso-core:3.3.0"
-    implementation "androidx.appcompat:appcompat:1.6.1"
-    implementation "androidx.core:core-ktx:1.9.0"
-    implementation "androidx.constraintlayout:constraintlayout:2.0.4"
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
+    implementation "androidx.appcompat:appcompat:$appcompat_version"
+    implementation 'androidx.core:core-ktx:1.19.1'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
-    implementation "androidx.recyclerview:recyclerview:1.2.0"
-    implementation "com.google.android.material:material:1.3.0"
-    implementation 'androidx.navigation:navigation-fragment-ktx:2.3.5'
-    implementation 'androidx.navigation:navigation-ui-ktx:2.3.5'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation "androidx.navigation:navigation-fragment-ktx:$navigationVersion"
+    implementation "androidx.navigation:navigation-ui-ktx:$navigationVersion"
 
     // ------------------------------网络请求-------------------------------------
     implementation project(path: ":net")
     implementation "com.squareup.okhttp3:okhttp:$okhttp_version"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutine_version" // 协程基础库
-    implementation "com.github.bumptech.glide:glide:4.11.0"
+    implementation 'com.github.bumptech.glide:glide:5.0.10'
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutine_version"
     implementation "com.github.liangjingkanji:BRV:$brv_version" // 提供自动分页/缺省页/自动下拉刷新功能
-    implementation "com.github.chuckerteam.chucker:library:3.5.2" // 通知栏监听网络日志
+    debugImplementation "com.github.chuckerteam.chucker:library:$chuckerVersion" // 通知栏监听网络日志
+    releaseImplementation "com.github.chuckerteam.chucker:library-no-op:$chuckerVersion"
 
 
     // ------------------------------JSON解析-------------------------------------
-    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.3.2" // JSON序列化库, 首选推荐使用
-    implementation "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.2.0"  // protobuf序列化
-    implementation "com.squareup.moshi:moshi-kotlin:1.14.0" // JSON序列化库, 强校验, JSON字段缺失会导致解析异常, 故不推荐
-    implementation "org.jetbrains.kotlin:kotlin-reflect:1.7.10"
-    implementation 'com.google.code.gson:gson:2.8.6' // JSON序列化库, 会导致kotlin默认值无效, 故不推荐
-    implementation 'com.alibaba:fastjson:1.2.73' // JSON序列化库, 会导致kotlin默认值无效(除非引入kt-reflect), 不推荐
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:$serializationVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:$serializationVersion"
+    implementation 'com.squareup.moshi:moshi-kotlin:1.15.2'
+    implementation "org.jetbrains.kotlin:kotlin-reflect:$kotlin_version"
+    implementation 'com.google.code.gson:gson:2.15.0'
+    implementation 'com.alibaba.fastjson2:fastjson2:2.0.66.android5'
 
     // ------------------------------其他库-------------------------------------
-    implementation 'com.github.liangjingkanji:StatusBar:2.0.2' // 透明状态栏
+    implementation 'com.github.liangjingkanji:StatusBar:2.0.5' // 透明状态栏
     implementation 'com.github.liangjingkanji:debugkit:1.3.0' // 开发调试窗口工具
-    implementation "com.github.liangjingkanji:Tooltip:1.2.2" // 吐司工具
+    implementation 'com.github.liangjingkanji:Tooltip:1.2.3' // 吐司工具
     implementation 'com.github.liangjingkanji:Engine:0.0.74'
-    implementation "com.squareup.okhttp3:mockwebserver:4.10.0"
+    implementation "com.squareup.okhttp3:mockwebserver:$okhttp_version"
     implementation 'com.github.liangjingkanji:Serialize:3.0.1'
-    debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.12'
+    debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.14'
 }

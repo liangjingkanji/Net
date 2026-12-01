@@ -112,7 +112,7 @@ fun Request.Builder.extras(): HashMap<String, Any?> {
  * 读取OkHttp的tag(通过Class区分的tag)
  */
 inline fun <reified T> Request.Builder.tagOf(): T? {
-    return tags()[T::class.java] as? T
+    return OkHttpUtils.tag(this, T::class.java)
 }
 
 /**

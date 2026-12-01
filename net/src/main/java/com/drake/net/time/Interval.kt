@@ -127,7 +127,7 @@ open class Interval @JvmOverloads constructor(
      * 如果当前为暂停状态将重新开始轮询
      */
     fun start() = apply {
-        if (state == IntervalStatus.STATE_ACTIVE) return this
+        if (state == IntervalStatus.STATE_ACTIVE) return@apply
         state = IntervalStatus.STATE_ACTIVE
         count = start
         launch()

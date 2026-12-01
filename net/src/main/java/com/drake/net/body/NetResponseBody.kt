@@ -38,7 +38,7 @@ class NetResponseBody(
     private val complete: (() -> Unit)? = null
 ) : ResponseBody() {
 
-    private val progress = Progress()
+    private val progress = progressListeners?.let { Progress() }
     private val bufferedSource by lazy { body.source().toProgress().buffer() }
     private val contentLength by lazy { body.contentLength() }
 
@@ -56,40 +56,55 @@ class NetResponseBody(
 
     private fun Source.toProgress() = object : ForwardingSource(this) {
         private var readByteCount: Long = 0
+        private var completed = false
 
         @Throws(IOException::class)
         override fun read(sink: Buffer, byteCount: Long): Long {
             try {
                 val bytesRead = super.read(sink, byteCount)
-                if (!progressListeners.isNullOrEmpty()) {
-                    readByteCount += if (bytesRead != -1L) bytesRead else 0
-                    val currentElapsedTime = SystemClock.elapsedRealtime()
-                    progressListeners.forEach { progressListener ->
-                        progressListener.intervalByteCount += if (bytesRead != -1L) bytesRead else 0
-                        val currentInterval = currentElapsedTime - progressListener.elapsedTime
-                        if (!progress.finish && (readByteCount == contentLength || bytesRead == -1L || currentInterval >= progressListener.interval)) {
-                            if (readByteCount == contentLength || bytesRead == -1L) {
-                                progress.finish = true
-                            }
-                            progressListener.onProgress(
-                                progress.apply {
-                                    currentByteCount = readByteCount
-                                    totalByteCount = contentLength
-                                    intervalByteCount = progressListener.intervalByteCount
-                                    intervalTime = currentInterval
-                                }
-                            )
-                            progressListener.elapsedTime = currentElapsedTime
-                            progressListener.intervalByteCount = 0L
-                        }
-                    }
-                }
-                if (bytesRead == -1L) complete?.invoke()
+                if (progress != null && !progress.finish) reportProgress(progress, bytesRead)
+                if (bytesRead == -1L) finishReading()
                 return bytesRead
             } catch (e: Exception) {
-                complete?.invoke()
+                finishReading()
                 throw e
             }
+        }
+
+        private fun reportProgress(progress: Progress, bytesRead: Long) {
+            val increment = bytesRead.coerceAtLeast(0)
+            readByteCount += increment
+            val currentElapsedTime = SystemClock.elapsedRealtime()
+            val finished = readByteCount == contentLength || bytesRead == -1L
+            progress.currentByteCount = readByteCount
+            progress.totalByteCount = contentLength
+            progress.finish = finished
+            progressListeners?.forEach { listener ->
+                listener.intervalByteCount += increment
+                val interval = currentElapsedTime - listener.elapsedTime
+                if (finished || interval >= listener.interval) {
+                    progress.intervalByteCount = listener.intervalByteCount
+                    progress.intervalTime = interval
+                    listener.onProgress(progress)
+                    listener.elapsedTime = currentElapsedTime
+                    listener.intervalByteCount = 0L
+                }
+            }
+        }
+
+        @Throws(IOException::class)
+        override fun close() {
+            try {
+                super.close()
+            } finally {
+                finishReading()
+            }
+        }
+
+        private fun finishReading() {
+            if (completed) return
+            completed = true
+            complete?.invoke()
         }
     }
 }

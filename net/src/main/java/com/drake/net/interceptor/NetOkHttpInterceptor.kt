@@ -61,10 +61,10 @@ object NetOkHttpInterceptor : Interceptor {
             }
         }.method(request.method, reqBody).build()
 
-        var response: Response? = null
+        var responseReturned = false
         try {
             appendRunningCall(chain)
-            response = if (cache != null) {
+            val response = if (cache != null) {
                 when (cacheMode) {
                     CacheMode.READ -> cache.get(request) ?: throw NoCacheException(request)
                     CacheMode.READ_THEN_REQUEST -> cache.get(request) ?: chain.proceed(request).run {
@@ -88,11 +88,10 @@ object NetOkHttpInterceptor : Interceptor {
             } else {
                 chain.proceed(request)
             }
-            val respBody = response.body?.toNetResponseBody(request.tagOf<NetTag.DownloadListeners>()) {
+            val respBody = response.body.toNetResponseBody(request.tagOf<NetTag.DownloadListeners>()) {
                 removeRunningCall(chain)
             }
-            response = response.newBuilder().body(respBody).build()
-            return response
+            return response.newBuilder().body(respBody).build().also { responseReturned = true }
         } catch (e: SocketTimeoutException) {
             throw NetSocketTimeoutException(request, e.message, e)
         } catch (e: ConnectException) {
@@ -104,7 +103,7 @@ object NetOkHttpInterceptor : Interceptor {
         } catch (e: Throwable) {
             throw HttpFailureException(request, cause = e)
         } finally {
-            if (response?.body == null) {
+            if (!responseReturned) {
                 removeRunningCall(chain)
             }
         }
